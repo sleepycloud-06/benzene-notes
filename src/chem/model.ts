@@ -80,10 +80,16 @@ function targetValence(el: string, charge: number, used: number): number {
   }
 }
 
-export function implicitH(mol: MolItem, atom: Atom): number {
+/** Hydrogens the valence rules give an atom (ignoring any drawn override). */
+export function ruleH(mol: MolItem, atom: Atom): number {
   if (atom.el === 'H') return 0
   const used = bondOrderSum(mol, atom.id)
   return Math.max(0, targetValence(atom.el, atom.charge, used) - used)
+}
+
+export function implicitH(mol: MolItem, atom: Atom): number {
+  if (atom.h !== undefined && atom.el !== 'H') return atom.h
+  return ruleH(mol, atom)
 }
 
 /** Lone pairs from valence rules: (valence electrons - charge - electrons used in bonds) / 2. */
@@ -95,7 +101,15 @@ export function autoLonePairs(mol: MolItem, atom: Atom): number {
 }
 
 export function needsLabel(mol: MolItem, atom: Atom): boolean {
-  return atom.el !== 'C' || bondsOf(mol, atom.id).length === 0
+  return atom.el !== 'C' || !!atom.showLabel || bondsOf(mol, atom.id).length === 0
+}
+
+const ELEMENTS = new Set(
+  'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra U D'.split(' '),
+)
+/** True for real elements; false for labels such as R, R′, X or Ar. */
+export function isElement(el: string): boolean {
+  return ELEMENTS.has(el)
 }
 
 export function hOnLeft(mol: MolItem, atom: Atom): boolean {
@@ -219,11 +233,15 @@ export function toMolblock(mol: MolItem): string {
   const idx = new Map(mol.atoms.map((a, i) => [a.id, i + 1]))
   const lines = ['', '  Benzene', '']
   lines.push(`${p3(mol.atoms.length)}${p3(mol.bonds.length)}  0  0  0  0  0  0  0  0999 V2000`)
-  for (const a of mol.atoms) {
+  const aliases: string[] = []
+  mol.atoms.forEach((a, i) => {
     const x = a.x / PX_PER_ANGSTROM
     const y = -a.y / PX_PER_ANGSTROM
-    lines.push(`${f10(x)}${f10(y)}${f10(0)} ${a.el.padEnd(3)} 0  0  0  0  0  0  0  0  0  0  0  0`)
-  }
+    // labels that are not elements (R, R′, X) become "R" atoms with the label kept as an alias
+    const sym = isElement(a.el) ? a.el : 'R'
+    if (sym !== a.el) aliases.push(`A  ${p3(i + 1)}`, a.el)
+    lines.push(`${f10(x)}${f10(y)}${f10(0)} ${sym.padEnd(3)} 0  0  0  0  0  0  0  0  0  0  0  0`)
+  })
   for (const b of mol.bonds) {
     const st = b.order !== 1 ? 0 : b.stereo === 'wedge' ? 1 : b.stereo === 'hash' ? 6 : b.stereo === 'wavy' ? 4 : 0
     lines.push(`${p3(idx.get(b.a)!)}${p3(idx.get(b.b)!)}${p3(b.order)}${p3(st)}`)
@@ -233,6 +251,7 @@ export function toMolblock(mol: MolItem): string {
     const chunk = charged.slice(k, k + 8)
     lines.push('M  CHG' + p3(chunk.length) + chunk.map(([i, c]) => ' ' + p3(i) + ' ' + p3(c)).join(''))
   }
+  lines.push(...aliases)
   lines.push('M  END')
   return lines.join('\n') + '\n'
 }
@@ -270,7 +289,17 @@ export function parseMolblock(mb: string): ParsedMol | null {
     })
   }
   let sawChg = false
-  for (const l of lines.slice(4 + na + nb)) {
+  const props = lines.slice(4 + na + nb)
+  for (let k = 0; k < props.length; k++) {
+    const l = props[k]
+    if (l.startsWith('A  ')) {
+      // atom alias (a label such as R′ on an R or * atom)
+      const at = atoms[parseInt(l.slice(3, 6), 10) - 1]
+      const alias = (props[k + 1] ?? '').trim()
+      if (at && alias && alias.length <= 4 && !isElement(at.el)) at.el = alias
+      k++
+      continue
+    }
     if (l.startsWith('M  CHG')) {
       if (!sawChg) {
         atoms.forEach((a) => (a.charge = 0))

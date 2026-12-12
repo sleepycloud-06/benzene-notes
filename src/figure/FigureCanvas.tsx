@@ -30,6 +30,75 @@ import { TextBox } from './TextBox'
 import { ArrowShape, BracketShape, SymbolShape } from './shapes'
 import { InsertMoleculeDialog } from '../ui/InsertMolecule'
 import { download } from '../persist'
+import { renderInline } from '../ui/richText'
+import { addStep, fitArrow, isHorizontal, labelAnchor, tidyScheme } from './scheme'
+
+/** Reagents above / conditions below a reaction arrow (rendered as HTML so formulas typeset). */
+function ArrowLabels({ it, selected }: { it: ArrowItem; selected: boolean }) {
+  const out: React.ReactNode[] = []
+  for (const side of ['above', 'below'] as const) {
+    const text = it[side]
+    if (!text) continue
+    const a = labelAnchor(it, side)
+    out.push(
+      <div
+        key={side}
+        className={`alabel alabel-${a.align}${selected ? ' sel' : ''}`}
+        style={{ left: a.x, top: a.y }}
+        data-hit="item"
+        data-item={it.id}
+        data-side={side}
+        dangerouslySetInnerHTML={{ __html: renderInline(text) }}
+      />,
+    )
+  }
+  return <>{out}</>
+}
+
+/** A one-line field that grows; Enter saves, Shift+Enter adds a line (a new step), Esc cancels. */
+function LabelField({ value, placeholder, focus, onCommit }: { value?: string; placeholder: string; focus: boolean; onCommit: (v: string) => void }) {
+  const [v, setV] = useState(value ?? '')
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const skip = useRef(false)
+  useEffect(() => setV(value ?? ''), [value])
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.style.height = '0px'
+    el.style.height = `${el.scrollHeight}px`
+  }, [v])
+  useEffect(() => {
+    if (focus) ref.current?.focus()
+  }, [focus])
+  return (
+    <textarea
+      ref={ref}
+      className="ctx-field"
+      rows={1}
+      value={v}
+      placeholder={placeholder}
+      onChange={(e) => setV(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault()
+          ;(e.target as HTMLTextAreaElement).blur()
+        } else if (e.key === 'Escape') {
+          e.preventDefault()
+          skip.current = true
+          setV(value ?? '')
+          ;(e.target as HTMLTextAreaElement).blur()
+        }
+      }}
+      onBlur={() => {
+        if (skip.current) {
+          skip.current = false
+          return
+        }
+        if (v !== (value ?? '')) onCommit(v)
+      }}
+    />
+  )
+}
 
 type Hit =
   | { kind: 'atom'; mol: string; atom: string }
@@ -38,6 +107,7 @@ type Hit =
   | { kind: 'item'; item: string }
   | { kind: 'arrowEnd'; item: string; end: 1 | 2 }
   | { kind: 'bracketResize'; item: string }
+  | { kind: 'imageResize'; item: string }
   | { kind: 'mark'; mark: string }
 
 interface Sel {
@@ -55,6 +125,7 @@ type Drag =
   | { type: 'chain'; mol: string | null; atom: string | null; sx: number; sy: number; x: number; y: number; moved: boolean }
   | { type: 'bracket'; sx: number; sy: number; x: number; y: number }
   | { type: 'bracketResize'; id: string; moved: boolean }
+  | { type: 'imageResize'; id: string; ratio: number; moved: boolean }
   | { type: 'erase'; started: boolean }
   | { type: 'moveAtom'; mol: string; atom: string; moved: boolean }
   | { type: 'resizeText'; id: string; side: 'l' | 'r'; sx: number; orig: TextItem; moved: boolean }
@@ -87,6 +158,8 @@ function hitFrom(el: Element | null): Hit | null {
       return { kind: 'arrowEnd', item: d.item!, end: d.end === '2' ? 2 : 1 }
     case 'bracketResize':
       return { kind: 'bracketResize', item: d.item! }
+    case 'imageResize':
+      return { kind: 'imageResize', item: d.item! }
     case 'mark':
       return { kind: 'mark', mark: d.mark! }
   }
@@ -111,6 +184,7 @@ function anchorOf(h: Hit | null): Anchor | null {
     case 'item':
     case 'arrowEnd':
     case 'bracketResize':
+    case 'imageResize':
       return { t: 'item', item: h.item }
   }
 }
@@ -166,6 +240,8 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
   const [textHeights, setTextHeights] = useState<Record<string, number>>({})
   const [info, setInfo] = useState<{ key: string; data: MolInfo } | null>(null)
   const [practice, setPractice] = useState<Practice | null>(null)
+  /** Which arrow label field to focus (after drawing an arrow or double-clicking one). */
+  const [editLabel, setEditLabel] = useState<{ id: string; side: 'above' | 'below'; n: number } | null>(null)
   const [, force] = useState(0)
   const [, setHist] = useState(0)
 
@@ -328,11 +404,11 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
   function changeCharge(molId: string, atomId: string, delta: number) {
     editMol(molId, (m) => ({
       ...m,
-      atoms: m.atoms.map((a) => (a.id === atomId ? { ...a, charge: Math.max(-3, Math.min(3, a.charge + delta)) } : a)),
+      atoms: m.atoms.map((a) => (a.id === atomId ? { ...a, charge: Math.max(-3, Math.min(3, a.charge + delta)), h: undefined } : a)),
     }))
   }
   function setElement(molId: string, atomId: string, el: string) {
-    editMol(molId, (m) => ({ ...m, atoms: m.atoms.map((a) => (a.id === atomId ? { ...a, el } : a)), cip: undefined, ez: undefined }))
+    editMol(molId, (m) => ({ ...m, atoms: m.atoms.map((a) => (a.id === atomId ? { ...a, el, h: undefined, showLabel: undefined } : a)), cip: undefined, ez: undefined }))
   }
   function setBondKind(molId: string, bondId: string, kind: E.BondKind, cycle = true) {
     editMol(molId, (m) => {
@@ -360,6 +436,41 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
     const f = cur()
     commit({ ...f, marks: f.marks.map((m) => (m.id === id ? fn(m) : m)) })
   }
+  // ---------- reaction schemes ----------
+  function setArrowLabel(id: string, side: 'above' | 'below', text: string) {
+    const t = text.replace(/\s+$/g, '').replace(/^\s+/g, '')
+    const f = E.updateItem(cur(), id, (it) => (it.kind === 'arrow' ? { ...it, [side]: t || undefined } : it))
+    commit(fitArrow(f, id))
+  }
+  function focusLabel(id: string, side: 'above' | 'below' = 'above') {
+    setEditLabel({ id, side, n: Date.now() })
+  }
+  function addStepAfter(ids: string[]) {
+    const r = addStep(cur(), ids)
+    if (!r) return
+    commit(r.fig)
+    select([r.arrowId])
+    focusLabel(r.arrowId)
+  }
+  /** Line up the selected items, or the whole row an arrow sits in. */
+  function lineUp(ids: string[]) {
+    const f = cur()
+    let pick = ids
+    if (ids.length === 1) {
+      const a = f.items.find((i) => i.id === ids[0])
+      if (a?.kind === 'arrow') {
+        const y = (a.y1 + a.y2) / 2
+        pick = f.items
+          .filter((it) => {
+            const b = E.itemBox(it, textHeights[it.id])
+            return it.kind !== 'text' && b.y < y + 60 && b.y + b.h > y - 60
+          })
+          .map((it) => it.id)
+      }
+    }
+    commit(tidyScheme(f, pick, textHeights))
+  }
+
   function autoLonePairsAction() {
     const f = cur()
     const mols = (selItems.length ? selItems.map((id) => findMol(f, id)).filter(Boolean) : f.items.filter((i) => i.kind === 'mol')) as MolItem[]
@@ -495,6 +606,14 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
     if (hit?.kind === 'bracketResize') {
       dragRef.current = { type: 'bracketResize', id: hit.item, moved: false }
       capture()
+      return
+    }
+    if (hit?.kind === 'imageResize') {
+      const im = f.items.find((i) => i.id === hit.item)
+      if (im?.kind === 'image') {
+        dragRef.current = { type: 'imageResize', id: im.id, ratio: im.h / (im.w || 1), moved: false }
+        capture()
+      }
       return
     }
     if (hit?.kind === 'arrowEnd') {
@@ -750,6 +869,20 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
         live(E.updateItem(f, d.id, (it) => (it.kind === 'bracket' ? { ...it, w: Math.max(24, q.x - it.x), h: Math.max(24, q.y - it.y) } : it)))
         return
       }
+      case 'imageResize': {
+        if (!d.moved) {
+          d.moved = true
+          beginLive()
+        }
+        live(
+          E.updateItem(f, d.id, (it) => {
+            if (it.kind !== 'image') return it
+            const w = Math.max(24, Math.round(p.x - it.x))
+            return { ...it, w, h: Math.round(w * d.ratio) }
+          }),
+        )
+        return
+      }
       case 'moveAtom': {
         if (!d.moved) {
           d.moved = true
@@ -865,6 +998,8 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
         const it: ArrowItem = { kind: 'arrow', id: uid('r'), x1: sx, y1: sy, x2: x, y2: y, type }
         commit(E.addItems(f, it))
         select([it.id])
+        // type the reagents right away (Esc to skip)
+        if (type !== 'resonance') focusLabel(it.id)
         return
       }
       case 'bond': {
@@ -948,7 +1083,18 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
 
   const onDoubleClick = (e: React.MouseEvent) => {
     if (tool !== 'select' || practice) return
-    if (hitFrom(e.target as Element)) return
+    const h = hitFrom(e.target as Element)
+    if (h?.kind === 'item') {
+      // double-click an arrow (or its label) to write its reagents
+      const it = cur().items.find((i) => i.id === h.item)
+      if (it?.kind === 'arrow') {
+        const side = (e.target as HTMLElement).closest?.('[data-side]')?.getAttribute('data-side') === 'below' ? 'below' : 'above'
+        select([it.id])
+        focusLabel(it.id, side)
+      }
+      return
+    }
+    if (h) return
     const p = snapPt(local(e))
     const item: TextItem = { kind: 'text', id: uid('t'), x: p.x, y: p.y - 10, w: 180, text: '', style: 'note', role: null, pointer: null }
     commit(E.addItems(cur(), item))
@@ -1198,6 +1344,13 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
         const b = bbox(it, 16)
         out.push(<rect key={id} x={b.x} y={b.y} width={b.w} height={b.h} rx={6} className="sel-box" />)
       } else if (it.kind === 'plus') out.push(<rect key={id} x={it.x - 10} y={it.y - 11} width={20} height={22} rx={4} className="sel-box" />)
+      else if (it.kind === 'image')
+        out.push(
+          <g key={id}>
+            <rect x={it.x - 3} y={it.y - 3} width={it.w + 6} height={it.h + 6} rx={4} className="sel-box" />
+            <rect x={it.x + it.w - 4} y={it.y + it.h - 4} width={8} height={8} className="handle resize" data-hit="imageResize" data-item={it.id} />
+          </g>,
+        )
     }
     if (d?.type === 'marquee') {
       out.push(<rect key="marquee" x={Math.min(d.sx, d.x)} y={Math.min(d.sy, d.y)} width={Math.abs(d.x - d.sx)} height={Math.abs(d.y - d.sy)} className="marquee" />)
@@ -1248,6 +1401,9 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
         </button>
         <button className="chip" onClick={() => setDialog('replace')}>
           Replace…
+        </button>
+        <button className="chip" title="Draw a reaction arrow after this structure and type its reagents" onClick={() => addStepAfter([it.id])}>
+          Add step →
         </button>
         <button className="chip danger" onClick={() => deleteItems([it.id])}>
           Delete
@@ -1332,6 +1488,12 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
       return (
         <div className="fig-context">
           <span className="ctx-title">{selItems.length} selected</span>
+          <button className="chip" title="Center the structures on one line, space them evenly and size the arrows to their reagents" onClick={() => lineUp(selItems)}>
+            Line up scheme
+          </button>
+          <button className="chip" title="Draw a reaction arrow after the selection" onClick={() => addStepAfter(selItems)}>
+            Add step →
+          </button>
           <button className="chip" onClick={() => copySelection()}>
             Copy (⌘C)
           </button>
@@ -1382,6 +1544,7 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
         )
       }
       if (it.kind === 'arrow') {
+        const focusSide = editLabel && editLabel.id === it.id ? editLabel.side : null
         return (
           <div className="fig-context">
             <span className="ctx-title">Reaction arrow</span>
@@ -1390,6 +1553,39 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
                 {t === 'forward' ? '→' : t === 'equilibrium' ? '⇌' : t === 'resonance' ? '↔' : '⇒'}
               </button>
             ))}
+            {it.type !== 'resonance' && (
+              <>
+                <span className="ctx-sep" />
+                <label className="ctx-label" title={isHorizontal(it) ? 'Reagents, written above the arrow' : 'Reagents, written to the right'}>
+                  Reagents
+                  <LabelField
+                    key={'a' + it.id}
+                    value={it.above}
+                    placeholder="e.g. 1. BH₃·THF ⇧↵ 2. H₂O₂, NaOH"
+                    focus={focusSide === 'above'}
+                    onCommit={(v) => setArrowLabel(it.id, 'above', v)}
+                  />
+                </label>
+                <label className="ctx-label" title={isHorizontal(it) ? 'Conditions, written below the arrow' : 'Conditions, written to the left'}>
+                  Conditions
+                  <LabelField key={'b' + it.id} value={it.below} placeholder="solvent, heat…" focus={focusSide === 'below'} onCommit={(v) => setArrowLabel(it.id, 'below', v)} />
+                </label>
+                <button className="chip" title="Line up the structures and arrows in this row" onClick={() => lineUp([it.id])}>
+                  Line up row
+                </button>
+              </>
+            )}
+            <button className="chip danger" onClick={() => deleteItems([it.id])}>
+              Delete
+            </button>
+          </div>
+        )
+      }
+      if (it.kind === 'image') {
+        return (
+          <div className="fig-context">
+            <span className="ctx-title">Picture</span>
+            <span className="muted">Drag the corner to resize; draw arrows and text boxes on top to annotate it.</span>
             <button className="chip danger" onClick={() => deleteItems([it.id])}>
               Delete
             </button>
@@ -1576,6 +1772,16 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
       >
         <svg width={FIG_W} height={fig.height} className="fig-svg">
           <line x1={MARGIN_X} y1={0} x2={MARGIN_X} y2={fig.height} className="margin-rule" />
+          {fig.items.map((it) =>
+            it.kind === 'image' ? (
+              <g key={it.id} className="fig-image">
+                <image href={it.src} x={it.x} y={it.y} width={it.w} height={it.h} preserveAspectRatio="none">
+                  {it.alt && <title>{it.alt}</title>}
+                </image>
+                <rect x={it.x} y={it.y} width={it.w} height={it.h} fill="transparent" data-hit="item" data-item={it.id} style={{ pointerEvents: 'all' }} />
+              </g>
+            ) : null,
+          )}
           {fig.items.map((it) => {
             if (it.kind === 'mol') {
               return (
@@ -1658,6 +1864,7 @@ export function FigureCanvas({ pageId, figureId, onDelete }: Props) {
             />
           ) : null,
         )}
+        {fig.items.map((it) => (it.kind === 'arrow' && (it.above || it.below) ? <ArrowLabels key={'lab' + it.id} it={it} selected={selItems.includes(it.id)} /> : null))}
       </div>
       <div
         className="fig-resize"

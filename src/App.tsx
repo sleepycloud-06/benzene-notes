@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Editor } from '@tiptap/react'
-import { CircleHelp, Code2, Eye, EyeOff, FileDown, FileText, FolderOpen, House, Plus, Printer, Save, Trash2 } from 'lucide-react'
+import { CircleHelp, Code2, Eye, EyeOff, FileDown, FileText, FlaskConical, FolderOpen, House, Plus, Printer, Save, Trash2 } from 'lucide-react'
 import { useStore } from './store'
 import type { MolItem, Page, RoleKey } from './types'
 import { NoteEditor } from './editor/NoteEditor'
@@ -12,7 +12,8 @@ import { bbox, translateMol } from './chem/model'
 import { addNotebook, download, notebookToZip, pickFile, zipToNotebook } from './persist'
 import { MARGIN_X } from './figure/geometry'
 import { Home, APP_VERSION } from './home/Home'
-import { goHome, openNotebookById } from './nav'
+import { goHome, openNotebookById, openReagentIndex } from './nav'
+import { ReagentIndex } from './reagents/ReagentIndex'
 
 function Sidebar({ onOpenHelp }: { onOpenHelp: () => void }) {
   const nb = useStore((s) => s.notebook)!
@@ -69,6 +70,9 @@ function Sidebar({ onOpenHelp }: { onOpenHelp: () => void }) {
       <div className="side-foot">
         <button className="side-btn" onClick={goHome} title="Start page: all notebooks, new notebook, search">
           <House size={14} /> All notebooks
+        </button>
+        <button className="side-btn" onClick={() => void openReagentIndex(nb.id)} title="Find reactions by reagent: everything written on the reaction arrows in this notebook">
+          <FlaskConical size={14} /> Reagent index
         </button>
         <button className="side-btn" onClick={saveFile} title="Download this notebook as a .benzene file">
           <Save size={14} /> Download notebook
@@ -162,8 +166,17 @@ function HelpModal({ onClose }: { onClose: () => void }) {
             <tr><td>Alt + drag an atom</td><td>Move just that atom</td></tr>
             <tr><td>Electron arrow</td><td>Drag from a lone pair, bond or atom to where the electrons go. Select it, then F flips the curve and H switches to a fishhook</td></tr>
             <tr><td>Practice (cap button)</td><td>Hides the electron arrows so you can draw them yourself, then Check marks each one right (green) or wrong (red)</td></tr>
+            <tr><td>Reaction arrow</td><td>Drag to draw one, then type its reagents (they go above the arrow; conditions go below). Enter saves, Shift+Enter starts the next step. Double-click an arrow to edit them</td></tr>
+            <tr><td>Add step → · Line up</td><td>Select a structure and press Add step → for the next arrow. Select several items (or one arrow) and press Line up to straighten the row</td></tr>
             <tr><td>Text boxes</td><td>Double-click empty space (or use T). Drag the blue dot onto an atom, bond or arrow to attach it. <code>$\ce{'{'}…{'}'}$</code> and <code>**bold**</code> work inside</td></tr>
             <tr><td>⌘Z · ⇧⌘Z</td><td>Undo · Redo inside a figure</td></tr>
+          </tbody>
+        </table>
+        <h4>Reagents and importing</h4>
+        <table>
+          <tbody>
+            <tr><td>Reagent index</td><td>Sidebar or start page: every reagent written on a reaction arrow (or in a table with a Reagents column), what it does, and each reaction that uses it. Click a reaction to jump there</td></tr>
+            <tr><td>Import notes</td><td>Start page: an HTML page (for example a review sheet) or a Markdown file becomes a notebook. Structure drawings exported by RDKit become editable molecules; other drawings are kept as pictures</td></tr>
           </tbody>
         </table>
         <p className="muted">
@@ -188,10 +201,17 @@ function EditorView() {
   const ref = useRef({ editor, page, source, sourceMode: ui.sourceMode })
   ref.current = { editor, page, source, sourceMode: ui.sourceMode }
 
-  const flash = useCallback((msg: string) => {
+  const flash = useCallback((msg: string, ms = 2600) => {
     setToast(msg)
-    setTimeout(() => setToast(null), 2600)
+    setTimeout(() => setToast(null), ms)
   }, [])
+
+  // a message left by the start page (e.g. what an import did)
+  useEffect(() => {
+    if (!ui.notice) return
+    flash(ui.notice, 6000)
+    setUI({ notice: null })
+  }, [ui.notice, flash, setUI])
 
   const toggleSource = useCallback(() => {
     const { editor: ed, page: pg, source: src, sourceMode } = ref.current
@@ -317,6 +337,7 @@ function EditorView() {
 export default function App() {
   const view = useStore((s) => s.view)
   const hasNotebook = useStore((s) => !!s.notebook)
+  if (view === 'reagents') return <ReagentIndex />
   if (view === 'home' || !hasNotebook) return <Home />
   return <EditorView />
 }

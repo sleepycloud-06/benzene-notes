@@ -34,7 +34,7 @@ export const TOOL_HINTS: Record<ToolId, string> = {
   charge: 'Charges: click an atom to add the charge or symbol; click again to remove it.',
   lp: 'Lone pairs: click an atom to add a lone pair (cycles 1–4, then off).',
   earrow: 'Electron arrow: drag from a lone pair, bond or atom to the atom or bond the electrons go to.',
-  rxn: 'Reaction arrows: drag to draw one; plus sign: click to place.',
+  rxn: 'Reaction arrows: drag to draw one, then type its reagents (Shift+Enter for the next step); plus sign: click to place.',
   bracket: 'Brackets: drag a box, or click a molecule to bracket it. Select a bracket to resize it from its corner.',
   role: 'Color by role: click atoms, bonds, lone pairs or text boxes. Click again to remove.',
 }

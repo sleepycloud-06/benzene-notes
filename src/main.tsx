@@ -7,13 +7,15 @@ import App from './App'
 import { initLibrary, startAutosave } from './persist'
 import { sampleNotebook } from './sample'
 import { getRDKit } from './chem/rdkit'
-import { hashNotebook, openNotebookById, startRouting } from './nav'
+import { hashIndex, hashNotebook, openNotebookById, openReagentIndex, startRouting } from './nav'
 
 async function boot() {
   await initLibrary(sampleNotebook)
   startAutosave()
   const fromHash = hashNotebook()
-  if (fromHash) await openNotebookById(fromHash)
+  const index = hashIndex()
+  if (index !== undefined) await openReagentIndex(index)
+  else if (fromHash) await openNotebookById(fromHash)
   startRouting()
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>

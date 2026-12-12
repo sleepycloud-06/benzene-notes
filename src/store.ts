@@ -12,9 +12,13 @@ export interface UIState {
   focusFigure: string | null
   storage: 'ok' | 'unavailable'
   saveState: 'saved' | 'saving' | 'error'
+  /** The notebook the reagent index was opened from (null: from the start page). */
+  indexFrom: string | null
+  /** A message to show once (for example after an import). */
+  notice: string | null
 }
 
-export type View = 'home' | 'editor'
+export type View = 'home' | 'editor' | 'reagents'
 
 interface AppState {
   view: View
@@ -51,7 +55,7 @@ export const useStore = create<AppState>((set, get) => ({
   lastOpened: null,
   notebook: null,
   currentPageId: null,
-  ui: { hideMarks: false, sourceMode: false, activeFigure: null, focusFigure: null, storage: 'ok', saveState: 'saved' },
+  ui: { hideMarks: false, sourceMode: false, activeFigure: null, focusFigure: null, storage: 'ok', saveState: 'saved', indexFrom: null, notice: null },
 
   setView: (v) => set({ view: v, ui: { ...get().ui, activeFigure: null, sourceMode: false } }),
   setLibrary: (l) => set({ library: l }),

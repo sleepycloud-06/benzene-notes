@@ -1,7 +1,7 @@
 // The start page: create notebooks, open existing ones, and search every note
 // by text or by structure (substructure search with RDKit).
 import React, { useEffect, useRef, useState } from 'react'
-import { Copy, Download, Ellipsis, FileText, FolderOpen, Hexagon, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { Copy, Download, Ellipsis, FileInput, FileText, FlaskConical, FolderOpen, Hexagon, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { useStore } from '../store'
 import type { MolItem, Notebook, NotebookMeta } from '../types'
 import {
@@ -17,14 +17,15 @@ import {
   renameNotebook,
   zipToNotebook,
 } from '../persist'
-import { openNotebookById } from '../nav'
+import { openNotebookById, openReagentIndex } from '../nav'
+import { importHtml, importMarkdown } from '../import/htmlNotes'
 import { blankNotebook, sampleNotebook } from '../sample'
 import { MoleculePreview } from '../chem/MoleculeView'
 import { resolveStructure } from '../chem/lookup'
 import { smilesToMol, substructSearch } from '../chem/rdkit'
 import { RingIcon } from '../figure/icons'
 
-export const APP_VERSION = 'v0.2'
+export const APP_VERSION = 'v0.3'
 
 interface Result {
   key: string
@@ -193,6 +194,7 @@ export function Home() {
   const [searching, setSearching] = useState(false)
   const [queryMol, setQueryMol] = useState<MolItem | null>(null)
   const [note, setNote] = useState('')
+  const [importing, setImporting] = useState(false)
   const seq = useRef(0)
 
   useEffect(() => {
@@ -277,6 +279,36 @@ export function Home() {
       window.alert(err?.message ?? 'Could not open that file.')
     }
   }
+  /** HTML or Markdown notes → a new notebook (structure drawings become editable figures). */
+  const importNotes = async () => {
+    const f = await pickFile('.html,.htm,.md,.markdown,.txt')
+    if (!f) return
+    setImporting(true)
+    try {
+      const text = await f.text()
+      let nb: Notebook
+      let msg: string
+      if (/\.(md|markdown|txt)$/i.test(f.name)) {
+        nb = importMarkdown(text, f.name)
+        msg = `Imported ${f.name}.`
+      } else {
+        const { notebook, report } = importHtml(text, { fallbackTitle: f.name.replace(/\.html?$/i, '') })
+        nb = notebook
+        msg =
+          `Imported ${report.pages} ${report.pages === 1 ? 'page' : 'pages'}` +
+          (report.converted ? `: ${report.converted} drawings are now editable structures (${report.molecules} molecules)` : '') +
+          (report.pictures ? `, ${report.pictures} kept as pictures` : '') +
+          '.'
+      }
+      const saved = await addNotebook(nb)
+      useStore.getState().setUI({ notice: msg })
+      open(saved.id)
+    } catch (err: any) {
+      window.alert(err?.message ?? 'Could not import that file.')
+    } finally {
+      setImporting(false)
+    }
+  }
   const downloadNb = async (id: string) => {
     const nb = await loadNotebook(id)
     if (nb) download(`${nb.title || 'Notebook'}.benzene`, notebookToZip(nb), 'application/zip')
@@ -334,6 +366,12 @@ export function Home() {
           </button>
           <button className="home-btn" data-action="open" onClick={() => void importFile()}>
             <FolderOpen size={16} /> Open .benzene file…
+          </button>
+          <button className="home-btn" data-action="import" disabled={importing} onClick={() => void importNotes()} title="Turn an HTML page (such as a review sheet) or a Markdown file into a notebook; structure drawings become editable">
+            <FileInput size={16} /> {importing ? 'Importing…' : 'Import notes (HTML, Markdown)…'}
+          </button>
+          <button className="home-btn" data-action="reagents" onClick={() => void openReagentIndex(null)} title="Find reactions by reagent across all notebooks">
+            <FlaskConical size={16} /> Reagent index
           </button>
         </div>
 

@@ -80,6 +80,7 @@ export const CALLOUT_KINDS: { kind: string; label: string }[] = [
   { kind: 'key', label: 'Key idea' },
   { kind: 'note', label: 'Write this down' },
   { kind: 'trap', label: 'Trap' },
+  { kind: 'example', label: 'Worked example' },
   { kind: 'question', label: 'Question' },
 ]
 

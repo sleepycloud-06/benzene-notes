@@ -41,6 +41,7 @@ export function itemCenter(fig: Figure, id: string, textHeights: Record<string, 
     case 'plus':
       return { x: it.x, y: it.y }
     case 'bracket':
+    case 'image':
       return { x: it.x + it.w / 2, y: it.y + it.h / 2 }
   }
 }
