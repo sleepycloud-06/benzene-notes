@@ -41,16 +41,37 @@ export function goHome() {
   setHash('')
 }
 
+/** The reagent index, for one notebook (opened from it) or for all of them (from the start page). */
+export async function openReagentIndex(fromNotebook: string | null = null) {
+  await flushAutosave()
+  const st = useStore.getState()
+  st.setUI({ indexFrom: fromNotebook })
+  st.setView('reagents')
+  setHash(fromNotebook ? `index=${encodeURIComponent(fromNotebook)}` : 'index')
+}
+
 export function hashNotebook(): string | null {
   const m = /nb=([^&]+)/.exec(location.hash)
   return m ? decodeURIComponent(m[1]) : null
 }
 
+/** "#index" (all notebooks) or "#index=<id>" → the reagent index; undefined when the hash is something else. */
+export function hashIndex(): string | null | undefined {
+  const m = /^#index(?:=([^&]+))?$/.exec(location.hash)
+  if (!m) return undefined
+  return m[1] ? decodeURIComponent(m[1]) : null
+}
+
 /** Follow the address bar (back/forward buttons). */
 export function startRouting() {
   const route = () => {
-    const id = hashNotebook()
     const st = useStore.getState()
+    const idx = hashIndex()
+    if (idx !== undefined) {
+      if (st.view !== 'reagents' || st.ui.indexFrom !== idx) void openReagentIndex(idx)
+      return
+    }
+    const id = hashNotebook()
     if (!id) {
       if (st.view !== 'home') st.setView('home')
       return

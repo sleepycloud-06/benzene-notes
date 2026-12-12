@@ -1,14 +1,14 @@
 {
   "name": "benzene-notes",
   "private": true,
-  "version": "0.2.0",
-  "description": "Benzene: a chemistry notebook where molecules are data and annotations stay attached (prototype v0.2)",
+  "version": "0.3.0",
+  "description": "Benzene: a chemistry notebook where molecules are data and annotations stay attached (prototype v0.3)",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "tsx tests/chem.test.ts && tsx tests/edit.test.ts && tsx tests/markdown.test.ts && vite build && node tests/browser/smoke.mjs && node tests/browser/smoke2.mjs && node tests/browser/smoke3.mjs"
+    "test": "tsx tests/chem.test.ts && tsx tests/edit.test.ts && tsx tests/markdown.test.ts && tsx tests/scheme.test.ts && tsx tests/import.test.ts && vite build && node tests/browser/smoke.mjs && node tests/browser/smoke2.mjs && node tests/browser/smoke3.mjs && node tests/browser/smoke4.mjs"
   },
   "dependencies": {
     "@rdkit/rdkit": "2026.9.3",
