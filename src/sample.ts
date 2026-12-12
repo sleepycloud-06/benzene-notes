@@ -1,4 +1,4 @@
-// The notebook you see on first launch: a welcome page and an annotated SN2 page.
+// The notebook you see on first launch: a welcome page, an annotated SN2 page and a two-step synthesis.
 import type { Figure, Notebook, Role } from './types'
 import { uid } from './chem/model'
 
@@ -75,7 +75,7 @@ const sn2Figure: Figure = {
         { id: 'b-c34', a: 'c3', b: 'c4', order: 1 },
       ],
     },
-    { kind: 'arrow', id: 'r1', x1: 264, y1: 100, x2: 334, y2: 100, type: 'forward' },
+    { kind: 'arrow', id: 'r1', x1: 264, y1: 100, x2: 334, y2: 100, type: 'forward', above: 'DMSO' },
     {
       kind: 'mol',
       id: 'm-prod',
@@ -109,7 +109,6 @@ const sn2Figure: Figure = {
       text: 'SN2 · concerted · backside attack',
       pointer: { t: 'mark', mark: 'k-e1' },
     },
-    { kind: 'text', id: 't-dmso', x: 254, y: 76, w: 90, style: 'reagent', role: null, text: 'DMSO', pointer: null },
     {
       kind: 'text',
       id: 't-trap',
@@ -149,20 +148,44 @@ const sn2Figure: Figure = {
   ],
 }
 
-const WELCOME_MD = `This is **Benzene v0.2**, your chemistry notebook. Everything you type is saved automatically in this browser.
+
+const alkyneFigure: Figure = {
+  id: 'fig-alkyne',
+  height: 216,
+  items: [
+    { kind: 'mol', id: 'm-py', name: 'propyne', atoms: [{ id: 'py0', el: 'C', x: 40.0, y: 60.0, charge: 0 }, { id: 'py1', el: 'C', x: 70.0, y: 60.0, charge: 0 }, { id: 'py2', el: 'C', x: 100.0, y: 60.0, charge: 0 }], bonds: [{ id: 'pyb0', a: 'py0', b: 'py1', order: 1 }, { id: 'pyb1', a: 'py1', b: 'py2', order: 3 }] },
+    { kind: 'mol', id: 'm-pn', name: '2-pentyne', atoms: [{ id: 'pn0', el: 'C', x: 273.0, y: 64.8, charge: 0 }, { id: 'pn1', el: 'C', x: 302.5, y: 59.6, charge: 0 }, { id: 'pn2', el: 'C', x: 332.1, y: 54.4, charge: 0 }, { id: 'pn3', el: 'C', x: 361.6, y: 49.1, charge: 0 }, { id: 'pn4', el: 'C', x: 380.9, y: 72.1, charge: 0 }], bonds: [{ id: 'pnb0', a: 'pn0', b: 'pn1', order: 1 }, { id: 'pnb1', a: 'pn1', b: 'pn2', order: 3 }, { id: 'pnb2', a: 'pn2', b: 'pn3', order: 1 }, { id: 'pnb3', a: 'pn3', b: 'pn4', order: 1 }] },
+    { kind: 'mol', id: 'm-zp', name: '(Z)-2-pentene', atoms: [{ id: 'zp0', el: 'C', x: 650.1, y: 43.8, charge: 0 }, { id: 'zp1', el: 'C', x: 638.9, y: 71.7, charge: 0 }, { id: 'zp2', el: 'C', x: 609.2, y: 75.9, charge: 0 }, { id: 'zp3', el: 'C', x: 590.7, y: 52.2, charge: 0 }, { id: 'zp4', el: 'C', x: 561.0, y: 56.4, charge: 0 }], bonds: [{ id: 'zpb0', a: 'zp0', b: 'zp1', order: 1 }, { id: 'zpb1', a: 'zp1', b: 'zp2', order: 2 }, { id: 'zpb2', a: 'zp2', b: 'zp3', order: 1 }, { id: 'zpb3', a: 'zp3', b: 'zp4', order: 1 }] },
+    { kind: 'mol', id: 'm-pq', name: '2-pentyne', atoms: [{ id: 'pq0', el: 'C', x: 273.0, y: 172.8, charge: 0 }, { id: 'pq1', el: 'C', x: 302.5, y: 167.6, charge: 0 }, { id: 'pq2', el: 'C', x: 332.1, y: 162.4, charge: 0 }, { id: 'pq3', el: 'C', x: 361.6, y: 157.1, charge: 0 }, { id: 'pq4', el: 'C', x: 380.9, y: 180.1, charge: 0 }], bonds: [{ id: 'pqb0', a: 'pq0', b: 'pq1', order: 1 }, { id: 'pqb1', a: 'pq1', b: 'pq2', order: 3 }, { id: 'pqb2', a: 'pq2', b: 'pq3', order: 1 }, { id: 'pqb3', a: 'pq3', b: 'pq4', order: 1 }] },
+    { kind: 'mol', id: 'm-ep', name: '(E)-2-pentene', atoms: [{ id: 'ep0', el: 'C', x: 558.0, y: 174.0, charge: 0 }, { id: 'ep1', el: 'C', x: 584.0, y: 159.0, charge: 0 }, { id: 'ep2', el: 'C', x: 610.0, y: 174.0, charge: 0 }, { id: 'ep3', el: 'C', x: 636.0, y: 159.0, charge: 0 }, { id: 'ep4', el: 'C', x: 662.0, y: 174.0, charge: 0 }], bonds: [{ id: 'epb0', a: 'ep0', b: 'ep1', order: 1 }, { id: 'epb1', a: 'ep1', b: 'ep2', order: 2 }, { id: 'epb2', a: 'ep2', b: 'ep3', order: 1 }, { id: 'epb3', a: 'ep3', b: 'ep4', order: 1 }] },
+    { kind: 'arrow', id: 'r-alk1', x1: 122, y1: 60, x2: 252, y2: 60, type: 'forward', above: '1. NaNH₂\n2. CH₃CH₂Br' },
+    { kind: 'arrow', id: 'r-alk2', x1: 400, y1: 60, x2: 540, y2: 60, type: 'forward', above: 'H₂', below: 'Lindlar catalyst' },
+    { kind: 'arrow', id: 'r-alk3', x1: 400, y1: 168, x2: 540, y2: 168, type: 'forward', above: 'Na, NH₃(l)', below: '−33 °C' },
+    { kind: 'text', id: 't-py', x: 30, y: 74, w: 80, text: 'propyne', style: 'label', role: null, pointer: null, align: 'center' },
+    { kind: 'text', id: 't-pn', x: 282, y: 84, w: 90, text: '2-pentyne', style: 'label', role: null, pointer: null, align: 'center' },
+    { kind: 'text', id: 't-zp', x: 548, y: 88, w: 116, text: '(Z)-2-pentene (cis)', style: 'label', role: null, pointer: null, align: 'center' },
+    { kind: 'text', id: 't-pq', x: 282, y: 192, w: 90, text: '2-pentyne', style: 'label', role: null, pointer: null, align: 'center' },
+    { kind: 'text', id: 't-ep', x: 546, y: 186, w: 128, text: '(E)-2-pentene (trans)', style: 'label', role: null, pointer: null, align: 'center' },
+  ],
+  marks: [],
+}
+
+const WELCOME_MD = `This is **Benzene v0.3**, your chemistry notebook. Everything you type is saved automatically in this browser.
 
 ## Try it
 
 - Write normally. Markdown works as you type: \`## \` starts a heading, \`**bold**\`, \`==highlight==\`, and \`$\\ce{H2SO4}$\` becomes $\\ce{H2SO4}$.
 - Press **⌘M** (Ctrl+M on Windows) or the hexagon button to insert a molecule by name or SMILES, such as \`aspirin\` or \`CC(C)(C)Br\`.
 - Click a figure to bring up the tool palette. Drag it by its grip; drop it beside the page and it docks there. Buttons with a small corner triangle hold more tools: click once to choose, click again to open the family.
+- Draw a reaction arrow and type its reagents straight away; they sit above the arrow and the arrow grows to fit. **Add step →** (select a structure first) continues a multi-step scheme.
+- **Reagent index** (in the sidebar) lists every reagent written on an arrow, with the reactions that use it.
 - Press **⌘E** (Ctrl+E) to see the Markdown behind this page.
-- Go back to the start page (the house button in the sidebar) to switch notebooks, start a new one, or search all your notes, including by structure.
+- Go back to the start page (the house button in the sidebar) to switch notebooks, start a new one, import an HTML or Markdown file, or search all your notes, including by structure.
 
 ![Practice](figure:fig-practice)
 
-> [!key] See an annotated example
-> Open the **SN2 reactions** page in the sidebar.
+> [!key] See annotated examples
+> Open **SN2 reactions** (electron arrows) and **Alkyne synthesis** (a two-step scheme) in the sidebar.
 `
 
 const SN2_MD = `Backside attack in one step; the configuration ==inverts (Walden inversion)==.
@@ -180,6 +203,17 @@ Rate = k[RX][$\\ce{Nu-}$]: second order, so the reaction happens in one step. St
 
 > [!question]- Predict the product of (S)-2-bromobutane with NaCN in DMSO.
 > (R)-2-methylbutanenitrile, by SN2 with inversion: CN takes bromine's place from the back side.
+`
+
+const ALKYNE_MD = `A two-step synthesis written as a scheme. The reagents sit on the arrows, so they also show up in the **Reagent index** (sidebar), next to every other reaction that uses them.
+
+![Alkyne synthesis](figure:fig-alkyne)
+
+> [!key] Try it
+> Click a structure, then **Add step →** in the bar above the figure: a new arrow appears and you can type its reagents (Shift+Enter starts the next numbered step). Select several items and press **Line up scheme** to straighten a messy row.
+
+> [!question]- Why Lindlar for the cis alkene but Na in NH₃ for the trans one?
+> Lindlar's poisoned palladium delivers both H atoms to the same face (syn) and stops at the alkene. Sodium in liquid ammonia adds one electron at a time; the radical anion and the vinyl anion take the less crowded trans geometry before they are protonated.
 `
 
 export function blankNotebook(title = 'Untitled notebook'): Notebook {
@@ -206,6 +240,7 @@ export function sampleNotebook(): Notebook {
     pages: [
       { id: 'p-welcome', title: 'Welcome', markdown: WELCOME_MD, figures: { 'fig-practice': practiceFigure }, updatedAt: now },
       { id: 'p-sn2', title: 'SN2 reactions', markdown: SN2_MD, figures: { 'fig-sn2': sn2Figure }, updatedAt: now },
+      { id: 'p-alkyne', title: 'Alkyne synthesis', markdown: ALKYNE_MD, figures: { 'fig-alkyne': alkyneFigure }, updatedAt: now },
     ],
   }
 }
