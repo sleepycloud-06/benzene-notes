@@ -1,13 +1,14 @@
-# Benzene v0.2: chemistry notebook (web prototype)
+# Benzene v0.3: chemistry notebook (web prototype)
 
 A standalone chemistry notebook where molecules are data (as in ChemDraw) and annotations (colored bonds, lone pairs, curved electron arrows, δ symbols, text boxes) stay attached to the atoms, bonds and words they mark. Text is Markdown, on grid paper.
 
 ## 快速开始
 
 1. 双击打开 `Benzene.html`（Chrome、Edge、Safari 或 Firefox 都可以）。不需要安装，也不需要联网。
-2. 打开后先看到启动页：可以新建笔记本、从示例新建、打开 `.benzene` 文件，或搜索所有笔记（文字或结构）。
-3. 点一个图（figure），工具栏就会出现。拖动左上角的把手可以移动它；拖到页面两侧会贴边变成竖排。右下角有小三角的按钮是一组工具：先点一下选中，再点一下展开。
-4. 笔记自动保存在这个浏览器里。想备份或换电脑，在笔记本卡片的 ⋯ 菜单或侧边栏里下载 `.benzene` 文件。v0.1 里的笔记会自动搬过来。
+2. 启动页可以新建笔记本、从示例新建、打开 `.benzene` 文件、**导入 HTML / Markdown 笔记**、打开**试剂索引**，或搜索所有笔记（文字或结构）。
+3. 点一个图（figure），工具栏就会出现。画一个反应箭头后直接打字写试剂，试剂会自动放在箭头上方，箭头会自动变长；Shift+Enter 换行写下一步（1. … 2. …）。选中一个结构后点 **Add step →** 继续画下一步。
+4. 侧边栏的 **Reagent index（试剂索引）** 会把所有箭头上的试剂（以及带 Reagents 列的表格）整理成"按试剂找反应"的总表，点一条就跳到那张图。
+5. 笔记自动保存在这个浏览器里。想备份或换电脑，在笔记本卡片的 ⋯ 菜单或侧边栏里下载 `.benzene` 文件。
 
 ## Quick start
 
@@ -15,40 +16,40 @@ Open `Benzene.html` by double-clicking it. Everything (including the RDKit chemi
 
 > Clearing your browser's site data deletes the notes stored there. Download notebook files for anything important.
 
-## What's new in v0.2
+## What's new in v0.3
 
-**Start page**
-- All notebooks as cards (molecule thumbnail, pages, figures, last edit, snippet), plus a Continue card for the last one you opened
-- New notebook, New from example, Open `.benzene` file; rename, duplicate, download or delete from each card's ⋯ menu
-- Search every notebook by text, or by structure: type a SMILES, a SMARTS pattern or a common name (benzene, C=O, CBr) and it finds every drawn molecule that contains it (RDKit substructure search). Click a result to jump to that figure
-- The address bar keeps `#nb=…`, so Back returns to the start page and reload reopens the notebook. Notes from v0.1 move over automatically
+**Reaction schemes**
+- Reaction arrows carry their own text: reagents above, conditions below (right and left of a vertical arrow). Formulas (`$\ce{…}$`), **bold** and one step per line all work
+- Draw an arrow and type straight away; double-click any arrow (or its text) to edit. Enter saves, Shift+Enter starts the next step, Esc cancels
+- Arrows grow to fit their reagents and push the rest of the row along, so nothing overlaps
+- **Add step →** on a selected structure draws the next arrow right after it (on a new row near the page edge) and puts you in its Reagents field
+- **Line up scheme** (several items selected) or **Line up row** (an arrow selected) centers the structures on one axis, spaces everything evenly and sizes the arrows; captions and old reagent text boxes travel with what they belong to
 
-**Tool palette (ChemDraw style)**
-- Floats over the page; drag it by its grip. Drop it beside the page and it docks there in two columns (vertical); drop it on the page and it floats as a row. Its place is remembered
-- Buttons with a corner triangle hold a family: click once to choose, click again (or press and hold, or right-click) to open it
-- Bonds: single, double, triple, wedge, hashed wedge, dashed (partial), wavy, bold. Click empty space for a bond, click an atom to add one, drag from an atom to aim it (15° steps), click a bond to change it (the same kind again steps single → double → triple; wedges flip)
-- Rings: cyclopropane to cyclooctane, benzene, cyclopentadiene, two cyclohexane chairs. Click empty space to place, click an atom to attach, click a bond to fuse (benzene on benzene gives a proper Kekulé naphthalene)
-- Chain tool (drag a zigzag; the count shows as you drag), elements (C H N O S P F Cl Br I B Si or any symbol), charges, δ+ and δ−, radical dots, lone pairs, electron arrows (full or fishhook), reaction arrows (→ ⇌ ↔ ⇒) and plus, brackets (square, round, transition state ‡), color by role
-- Faint previews show where a ring or bond will go before you click
-- Select tool: box selection, Shift-click, arrow-key nudge, ⌘C ⌘X ⌘V ⌘D ⌘A; copied marks and pointers come along
-- Paste a MOL block (from ChemDraw and others) or a SMILES string straight into a figure; the insert dialog also opens `.mol`/`.sdf` files and keeps their layout; any molecule can be downloaded as `.mol`
-- E/Z labels next to R/S
+**Reagent index**
+- Every reagent, solvent and condition written on a reaction arrow, plus rows of any table with a Reagents column (a review sheet's "what to use for each transformation"), gathered into one page
+- Each entry says what the reagent does (a built-in list of 74 course reagents, solvents and conditions; anything else that looks chemical is kept as written) and shows every reaction that uses it as a small reactant → product picture; click one to jump to that figure
+- Open it from the start page (all notebooks) or the sidebar (this notebook, or all); filter by name, by what it does, or by page; **Save as a page** adds the index to the notebook as a table
+- Understands numbered steps (1. … 2. …), "then", "/", amounts ("3 NaNH₂"), ASCII or subscript spellings, temperatures, and skips mechanism notes such as "fast", "− H⁺", "2° → 3°" or "K ≈ 10¹³"
 
-**Study**
-- Practice mode (the cap button): hides a figure's electron arrows, you draw them, Check marks each one right (green) or wrong (red) and shows what's missing; Show answer overlays the real arrows. Attempts are never saved into your notes
+**Import notes**
+- **Import notes (HTML, Markdown)…** on the start page turns a page of notes into a notebook: headings, paragraphs, lists, tables, links and formulas (`H<sub>2</sub>O` becomes `$\ce{H2O}$`)
+- Review pages built from cards get one page per section, Worked example / Trap / Write this down callouts, and practice questions with folded answers
+- Structure drawings exported by RDKit come back as editable molecules: atoms, bonds, wedges and hashes, charges, lone pairs, curved electron arrows, reaction arrows with their reagents, "+" signs, transition-state brackets and captions. Other drawings (plots, spectra, Newman projections) are kept as pictures you can annotate
+- A new **Worked example** callout, pictures in figures (resize from the corner), carbon labels and hydrogen counts kept exactly as drawn
 
-## Also in the app (from v0.1)
+## Also in the app
 
-- Live Markdown writing: headings, bold, italic, highlight, lists, check lists, quotes, tables, code; `$\ce{H2SO4}$` formulas (KaTeX + mhchem); callouts (Key idea, Write this down, Trap, foldable Question); ⌘E shows the Markdown source
-- Grid, dot, lined or blank paper on a 24 px baseline grid, with careful line wrapping (also for Chinese)
-- Molecules by name or SMILES (⌘M): about 65 common names offline, other names via PubChem/OPSIN when online. Formula, MW, canonical SMILES, R/S labels, clean-up layout (RDKit.js)
-- Role colors with a legend that builds itself, lone pairs from valence rules, text boxes that wrap and point at atoms, bonds or arrows; a Marks toggle hides colors and arrows
+- Start page: notebook cards with thumbnails, Continue, rename / duplicate / download / delete, search by text or by structure (SMILES, SMARTS or a name; RDKit substructure search)
+- Tool palette (ChemDraw style): floats or docks beside the page; tool families behind a corner triangle; bonds (single to triple, wedge, hash, dashed, wavy, bold), rings (3- to 8-membered, benzene, cyclopentadiene, chairs), chains, elements, charges, δ symbols, radicals, lone pairs, electron arrows, reaction arrows and plus, brackets, role colors; box selection, copy and paste (also MOL and SMILES), E/Z and R/S labels
+- Practice mode: hide a figure's electron arrows, draw them yourself and check
+- Live Markdown writing with formulas (KaTeX + mhchem) and callouts; grid, dot, lined or blank paper; ⌘E shows the Markdown
+- Molecules by name or SMILES (⌘M), formula, MW, SMILES, clean-up layout (RDKit.js)
 - Notebook files (`.benzene` = zip of `notebook.json`, `pages/*.md`, `pages/*.figures.json`), Markdown export, print or PDF
 
 ## Not yet (see the blueprint)
 
-- Newman and Fischer projections, templates for amino acids and sugars, .cdxml import
-- Reaction schemes that align reagents automatically; flashcards and spaced review
+- Newman and Fischer projections as editable drawings, templates for amino acids and sugars, .cdxml import
+- Flashcards and spaced review
 - Markdown-folder export with editable SVG figures (opens in Obsidian), Notion import/export
 - Cloud sync, sharing, desktop app
 
@@ -58,15 +59,18 @@ Open `Benzene.html` by double-clicking it. Everything (including the RDKit chemi
 npm install
 npm run dev        # local dev server
 npm run build      # type-check, then build dist/index.html (one self-contained file)
-npm test           # chemistry, drawing-tool and Markdown tests, build, then three browser test runs (jsdom)
+npm test           # chemistry, drawing, Markdown, scheme and import tests, build, then four browser test runs (jsdom)
 ```
 
 Stack: React 18 + TypeScript + Vite, TipTap 3 (ProseMirror) for the writing layer, RDKit.js (WebAssembly) for chemistry, KaTeX + mhchem for formulas, marked for Markdown parsing, zustand for state, idb-keyval for storage, fflate for notebook files, lucide icons. All open source (MIT, BSD, Apache-2.0 or ISC licenses).
 
 Code map:
-- `src/home/` start page (notebook cards, search); `src/nav.ts` moving between the start page and notebooks
-- `src/chem/` molecule model, MOL read/write, RDKit loader and search helpers, name lookup, SVG renderer
-- `src/figure/` figure canvas, tool palette (`FigureToolbar.tsx`, `toolStore.ts`, `icons.tsx`), drawing operations (`edit.ts`: bonds, rings, chains, charges, copy/paste, practice checking), shapes, text boxes, anchor geometry (how marks stay attached)
+- `src/home/` start page (notebook cards, search, import); `src/nav.ts` moving between the start page, notebooks and the reagent index
+- `src/chem/` molecule model, MOL read/write, RDKit loader and search helpers, name lookup, SVG renderer; `reagents.ts` reading reagents off arrows (dictionary and parser)
+- `src/figure/` figure canvas, tool palette (`FigureToolbar.tsx`, `toolStore.ts`, `icons.tsx`), drawing operations (`edit.ts`), reaction schemes (`scheme.ts`: label placement, fitting, Add step, Line up, reading reactions), shapes, text boxes, anchor geometry
+- `src/reagents/` the reagent index (`buildIndex.ts`, `ReagentIndex.tsx`, `ReactionPreview.tsx`)
+- `src/import/` HTML and Markdown import (`htmlNotes.ts`), reading RDKit SVG drawings back into molecules (`svgChem.ts`, glyph outlines in `glyphs.ts`)
 - `src/editor/` editor schema, custom nodes (formulas, callouts, figures), toolbar
 - `src/markdown/` Markdown → editor and editor → Markdown
 - `src/persist.ts` notebook library, autosave and notebook files; `src/sample.ts` the starter notebook
+- `tests/` Node tests (`*.test.ts`), browser tests in jsdom (`browser/`), and a small generated review page for the import tests (`fixtures/`)
