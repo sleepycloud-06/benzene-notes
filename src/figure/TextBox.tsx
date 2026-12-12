@@ -56,7 +56,7 @@ export function TextBox(p: Props) {
     <div
       ref={boxRef}
       className={`tbox tbox-${item.style}${selected ? ' sel' : ''}${editing ? ' editing' : ''}`}
-      style={{ left: item.x, top: item.y, width: item.w, color }}
+      style={{ left: item.x, top: item.y, width: item.w, color, textAlign: item.align === 'center' ? 'center' : undefined }}
       data-hit="item"
       data-item={item.id}
       onPointerDown={(e) => {

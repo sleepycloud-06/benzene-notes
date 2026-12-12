@@ -19,6 +19,11 @@ export interface Atom {
   lp?: number
   /** Force the H of a label like "HO" to the left (true) or right (false). */
   hLeft?: boolean
+  /** Write the element symbol even for a carbon (e.g. "H3C", or the C of C≡O). */
+  showLabel?: boolean
+  /** Hydrogens drawn on this atom when they differ from the valence rules (e.g. an exercise
+   *  that leaves formal charges out). undefined = follow the rules. */
+  h?: number
 }
 
 /** Drawing style of a single bond. wedge/hash/wavy carry stereo meaning; dashed (partial) and bold are display styles. */
@@ -57,6 +62,8 @@ export interface TextItem {
   style: TextStyle
   role?: RoleKey | null
   pointer?: Anchor | null
+  /** Centered lines (captions under structures). Default: left-aligned. */
+  align?: 'center'
 }
 
 export type ArrowType = 'forward' | 'equilibrium' | 'resonance' | 'retro'
@@ -69,6 +76,22 @@ export interface ArrowItem {
   x2: number
   y2: number
   type: ArrowType
+  /** Reagents written above the arrow (text box syntax: $\ce{…}$, **bold**, one step per line). */
+  above?: string
+  /** Conditions written below the arrow (solvent, temperature, time…). */
+  below?: string
+}
+
+/** A picture on a figure: an imported drawing or a spectrum. `src` is a data: URL. */
+export interface ImageItem {
+  kind: 'image'
+  id: string
+  x: number
+  y: number
+  w: number
+  h: number
+  src: string
+  alt?: string
 }
 
 export interface PlusItem {
@@ -90,7 +113,7 @@ export interface BracketItem {
   style: BracketStyle
 }
 
-export type FigItem = MolItem | TextItem | ArrowItem | PlusItem | BracketItem
+export type FigItem = MolItem | TextItem | ArrowItem | PlusItem | BracketItem | ImageItem
 
 export type Anchor =
   | { t: 'atom'; mol: string; atom: string }
