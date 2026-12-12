@@ -410,8 +410,8 @@ export function setChargeKind(mol: MolItem, atomId: string, kind: 'plus' | 'minu
     ...mol,
     atoms: mol.atoms.map((a) => {
       if (a.id !== atomId) return a
-      if (kind === 'plus') return { ...a, charge: a.charge === 1 ? 0 : 1 }
-      return { ...a, charge: a.charge === -1 ? 0 : -1 }
+      if (kind === 'plus') return { ...a, charge: a.charge === 1 ? 0 : 1, h: undefined }
+      return { ...a, charge: a.charge === -1 ? 0 : -1, h: undefined }
     }),
   }
 }
@@ -452,6 +452,7 @@ export function itemBox(it: FigItem, textH = 20): { x: number; y: number; w: num
     case 'plus':
       return { x: it.x - 8, y: it.y - 8, w: 16, h: 16 }
     case 'bracket':
+    case 'image':
       return { x: it.x, y: it.y, w: it.w, h: it.h }
   }
 }
@@ -476,8 +477,8 @@ export function moveItemBy(it: FigItem, dx: number, dy: number): FigItem {
     case 'arrow':
       return { ...it, x1: it.x1 + dx, y1: it.y1 + dy, x2: it.x2 + dx, y2: it.y2 + dy }
     case 'plus':
-      return { ...it, x: it.x + dx, y: it.y + dy }
     case 'bracket':
+    case 'image':
       return { ...it, x: it.x + dx, y: it.y + dy }
   }
 }
